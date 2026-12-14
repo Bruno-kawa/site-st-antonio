@@ -1,4 +1,4 @@
-"id","nome","descricao","categoria","unidade","preco","preco_antigo","disponivel","destaque","foto","","","","","","","","","","","","","","","",""
+"id","nome","descricao","categoria","unidade","preco","preco_antigo","disponivel","destaque","foto","limite","","","","","","","","","","","","","","",""
 "arroz","Arroz branco tipo 1","Pacote de 5 kg","Mercearia","un","27,90","","SIM","NÃO","","","","","","","","","","","","","","","","",""
 "feijao","Feijão carioca","Pacote de 1 kg","Mercearia","un","8,49","","SIM","NÃO","","","","","","","","","","","","","","","","",""
 "acucar","Açúcar refinado","Pacote de 1 kg","Mercearia","un","4,99","","SIM","NÃO","","","","","","","","","","","","","","","","",""

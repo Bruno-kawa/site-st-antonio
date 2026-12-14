@@ -50,6 +50,17 @@ const lt = p => Math.round(p.p * cart[p.id] * 100) / 100;
 const subtotal = () => Math.round(items().reduce((s,p) => s + lt(p), 0) * 100) / 100;
 const step = p => p.u === 'kg' ? 0.5 : 1;
 const qtxt = (p,n) => p.u === 'kg' ? n.toLocaleString('pt-BR')+' kg' : n+(n>1?' unidades':' unidade');
+/* limites definidos na planilha: coluna "limite" em produtos e chave "limite_itens_carrinho" em config.
+   Produto vendido por unidade conta cada unidade; produto por quilo conta como 1 item. */
+const maxCart = () => { const v = Math.floor(num(CFG.limite_itens_carrinho)); return v > 0 ? v : 0; };
+const peso = (p,n) => n > 0 ? (p.u === 'kg' ? 1 : n) : 0;
+const count = () => items().reduce((s,p) => s + peso(p, cart[p.id]), 0);
+function room(p, n){
+  if (p.lim && n > p.lim) return 'produto';
+  const m = maxCart(); if (!m) return '';
+  return count() - peso(p, cart[p.id] || 0) + peso(p, n) > m ? 'carrinho' : '';
+}
+const limTxt = p => p.u === 'kg' ? p.lim.toLocaleString('pt-BR')+' kg' : p.lim+(p.lim>1?' unidades':' unidade');
 const qshort = (p,n) => p.u === 'kg' ? n.toLocaleString('pt-BR')+' kg' : n+'x';
 
 async function load(){
@@ -62,11 +73,11 @@ async function load(){
   P = prod.map(r => {
     const p = num(r.preco), o = num(r.preco_antigo);
     return {id:norm(r.id).replace(/[^a-z0-9]+/g,'-'), n:r.nome, d:r.descricao || '', c:r.categoria || 'Outros', u:/kg/i.test(r.unidade) ? 'kg' : 'un',
-      p, o: o > p ? o : 0, ok: !/^n/i.test(r.disponivel || ''), top: /^s/i.test(r.destaque || ''), foto: /^[\w.-]+\.(jpe?g|png|webp|gif|avif)$/i.test(r.foto || '') && !/^\./.test(r.foto) ? r.foto : ''};
+      p, o: o > p ? o : 0, ok: !/^n/i.test(r.disponivel || ''), top: /^s/i.test(r.destaque || ''), lim: num(r.limite) > 0 ? num(r.limite) : 0, foto: /^[\w.-]+\.(jpe?g|png|webp|gif|avif)$/i.test(r.foto || '') && !/^\./.test(r.foto) ? r.foto : ''};
   }).filter(p => p.id && p.n && p.p > 0 && !seen.has(p.id) && seen.add(p.id));
   P.sort((a,b) => b.top - a.top);
   CATS = ['Tudo', ...(P.some(p => p.o) ? ['Ofertas'] : []), ...new Set(P.map(p => p.c))];
-  for (const k in cart) { const p = byId(k); if (!p || !p.ok || !(cart[k] > 0)) delete cart[k]; }
+  for (const k in cart) { const p = byId(k); if (!p || !p.ok || !(cart[k] > 0)) delete cart[k]; else if (p.lim && cart[k] > p.lim) cart[k] = p.lim; }
   save();
 }
 
@@ -74,11 +85,14 @@ function action(p, mini){
   if (!p.ok) return `<button class="add" disabled>Em falta</button>`;
   const n = cart[p.id] || 0, nm = esc(p.n), un = step(p) === 1 ? 'um' : 'meio quilo';
   if (!n) return `<button class="add" data-a="add" data-id="${p.id}">Adicionar</button>`;
-  return `<div class="stp"><button data-a="dec" data-id="${p.id}" aria-label="Tirar ${un} de ${nm}">−</button><output>${mini ? (p.u==='kg' ? n.toLocaleString('pt-BR')+' kg' : n+' un') : qtxt(p,n)+'<small>no carrinho</small>'}</output><button data-a="inc" data-id="${p.id}" aria-label="Pôr mais ${un} de ${nm}">+</button></div>`;
+  const full = room(p, +(n + step(p)).toFixed(1));
+  const plus = full ? `<button class="max" data-a="inc" data-id="${p.id}" aria-disabled="true" aria-label="${full === 'produto' ? 'Limite deste produto atingido' : 'Carrinho no limite'}">+</button>`
+    : `<button data-a="inc" data-id="${p.id}" aria-label="Pôr mais ${un} de ${nm}">+</button>`;
+  return `<div class="stp"><button data-a="dec" data-id="${p.id}" aria-label="Tirar ${un} de ${nm}">−</button><output>${mini ? (p.u==='kg' ? n.toLocaleString('pt-BR')+' kg' : n+' un') : qtxt(p,n)+'<small>'+(full === 'produto' ? 'é o máximo' : 'no carrinho')+'</small>'}</output>${plus}</div>`;
 }
 function card(p){
   const badge = !p.ok ? '<span class="badge out">Em falta</span>' : p.o ? '<span class="badge">Oferta</span>' : '';
-  return `<article class="card${p.ok?'':' off'}">${badge}<div class="pic">${icon(p)}</div><h3>${esc(p.n)}</h3><div class="d">${esc(p.d)}</div><div class="tag">${p.o?`<s>de ${brl(p.o)}</s>`:''}<b>${brl(p.p)}</b> <small>${p.u==='kg'?'o quilo':'cada'}</small></div><div class="act" id="a-${p.id}">${action(p)}</div></article>`;
+  return `<article class="card${p.ok?'':' off'}">${badge}<div class="pic">${icon(p)}</div><h3>${esc(p.n)}</h3><div class="d">${esc(p.d)}</div><div class="tag">${p.o?`<s>de ${brl(p.o)}</s>`:''}<b>${brl(p.p)}</b> <small>${p.u==='kg'?'o quilo':'cada'}</small></div>${p.lim && p.ok ? `<div class="lim">Máximo de ${limTxt(p)} por pedido</div>` : ''}<div class="act" id="a-${p.id}">${action(p)}</div></article>`;
 }
 function renderChips(){
   $('#chips').innerHTML = CATS.map(c => `<button class="chip" data-c="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}</button>`).join('');
@@ -108,9 +122,9 @@ function renderCart(){
   renderTotals();
 }
 function renderTotals(){
-  const sub = subtotal(), f = fee();
+  const sub = subtotal(), f = fee(), m = maxCart();
   const free = num(CFG.entrega_gratis_acima);
-  $('#tot').innerHTML = `<div class="sum"><span>Produtos</span><b>${brl(sub)}</b></div>` +
+  $('#tot').innerHTML = (m ? `<p class="small">Limite de ${m} itens por pedido. Seu carrinho tem ${count()}.</p>` : '') + `<div class="sum"><span>Produtos</span><b>${brl(sub)}</b></div>` +
     `<div class="sum"><span>${modo()==='entrega'?'Entrega':'Buscar na loja'}</span><b>${f===null?'a combinar':f?brl(f):'grátis'}</b></div>` +
     (modo()==='entrega' && free > 0 && sub < free ? `<p class="small">Entrega grátis em compras acima de ${brl(free)}.</p>` : '') +
     `<div class="sum tot"><span>Total</span><b>${brl(sub+(f||0))}</b></div>`;
@@ -135,13 +149,19 @@ function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add(
 function change(id, a){
   const p = byId(id); if (!p || !p.ok) return;
   let n = cart[id] || 0;
-  if (a === 'add') { n = 1; toast(p.n + ' foi para o carrinho'); }
-  else if (a === 'inc') n = +(n + step(p)).toFixed(1);
+  if (a === 'add' || a === 'inc') {
+    const novo = a === 'add' ? (p.lim ? Math.min(1, p.lim) : 1) : +(n + step(p)).toFixed(1);
+    const full = room(p, novo);
+    if (full === 'produto') { toast('O máximo de ' + p.n + ' é ' + limTxt(p) + ' por pedido'); return; }
+    if (full === 'carrinho') { toast('O limite é de ' + maxCart() + ' itens por pedido'); return; }
+    n = novo; if (a === 'add') toast(p.n + ' foi para o carrinho');
+  }
   else if (a === 'dec') n = +(n - step(p)).toFixed(1);
   else if (a === 'rm') n = 0;
   if (n > 0) cart[id] = n; else delete cart[id];
   save();
   const box = $('#a-' + id);
+  if (maxCart()) for (const o of items()) { const b = o.id !== id && $('#a-' + o.id); if (b) b.innerHTML = action(o); }
   if (box) { box.innerHTML = action(p); if (!$('#cart').open) (box.querySelector(`[data-a="${a==='add'?'inc':a}"]`) || box.querySelector('button'))?.focus(); }
   renderCart();
 }
@@ -182,6 +202,8 @@ function check(){
   if (modo() === 'entrega' && !$('#end').value.trim()) miss.push(['end','o endereço']);
   if (miss.length) { $('#err').textContent = 'Falta preencher ' + miss.map(m => m[1]).join(' e ') + '.'; $('#err').hidden = false; $('#'+miss[0][0]).focus(); return false; }
   const min = num(CFG.pedido_minimo_entrega);
+  const mx = maxCart(), c = count();
+  if (mx && c > mx) { $('#err').textContent = 'O limite é de ' + mx + ' itens por pedido. Tire ' + (c - mx) + (c - mx > 1 ? ' itens' : ' item') + ' do carrinho.'; $('#err').hidden = false; return false; }
   if (modo() === 'entrega' && min > 0 && subtotal() < min) { $('#err').textContent = 'Para entrega, o pedido mínimo é ' + brl(min) + '. Você também pode buscar na loja.'; $('#err').hidden = false; return false; }
   return true;
 }
