@@ -1,0 +1,7 @@
+# Avisa (com pull request) quando as Actions usadas pelo site tiverem versão nova ou falha de segurança.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

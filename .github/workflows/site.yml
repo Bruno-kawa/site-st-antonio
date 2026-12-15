@@ -47,7 +47,7 @@ jobs:
         if: steps.decide.outputs.publicar == 'sim'
         run: |
           mkdir _site
-          cp -r index.html fachada.webp dados fotos _site/
+          cp -r index.html app.js fachada.webp dados fotos _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
         if: steps.decide.outputs.publicar == 'sim'
