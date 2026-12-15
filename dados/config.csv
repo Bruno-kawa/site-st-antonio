@@ -8,3 +8,4 @@
 "endereco","","Endereço da loja como aparece no Google Maps (PREENCHER)","","","","","","","","","","","","","","","","","","","","","","",""
 "mapa","https://maps.app.goo.gl/KLi7SPoLWD5sCfed9","Link do Google Maps (botão Como chegar)","","","","","","","","","","","","","","","","","","","","","","",""
 "aviso","Preços podem variar. O mercado confirma o pedido pelo WhatsApp.","Texto curto que aparece abaixo dos produtos","","","","","","","","","","","","","","","","","","","","","","",""
+"limite_itens_carrinho","0","Máximo de itens num pedido (0 = sem limite). Produto por unidade conta cada unidade; produto por quilo conta como 1 item"

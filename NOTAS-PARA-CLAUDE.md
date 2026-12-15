@@ -21,9 +21,11 @@ O usuário fala português. Público do site: pessoas com pouca familiaridade co
   aceita número com vírgula ou ponto. Se falhar, mostra "Tentar de novo".
 - Colunas de produtos: id, nome, descricao, categoria, unidade (un|kg), preco, preco_antigo,
   disponivel (SIM|NÃO), destaque (SIM|NÃO), foto (arquivo em `fotos/`, opcional).
+  limite (opcional): máximo daquele produto por pedido (unidades, ou kg se unidade=kg).
   Sem foto → desenho SVG por id (10 produtos) ou por categoria.
 - `config`: whatsapp, whatsapp_exibir, horario (| = quebra de linha), pedido_minimo_entrega,
-  entrega_gratis_acima, atualizado_em, aviso.
+  entrega_gratis_acima, atualizado_em, aviso, limite_itens_carrinho (0 = sem limite;
+  produto por unidade conta cada unidade, produto por kg conta 1 item).
 - Carrinho em localStorage (`msa-cart`), dados do cliente em `msa-cliente`. Não mudar as chaves.
 - Mensagem do WhatsApp: `https://wa.me/<numero>?text=<pedido>`; totais arredondados por linha.
 - Planilha → site: `scripts/baixar-planilha.mjs` usa o endpoint gviz CSV (planilha precisa estar
